@@ -54,9 +54,28 @@
                 </div>
             </a>
         {:else}
-            <a href="/auth/42" class="btn btn-square">
-                <Icon path={mdiAccountHeartOutline} />
-            </a>
+            <div class="dropdown dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-square">
+                    <Icon path={mdiAccountHeartOutline} />
+                </div>
+                <ul
+                    tabindex="-1"
+                    class="dropdown-content menu bg-base-200 rounded-box z-20 mt-1 w-52 p-2 shadow"
+                >
+                    <li>
+                        <a href="/auth/42">
+                            <span class="w-6 text-center font-bold">42</span>
+                            Login with 42
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/auth/github">
+                            <Icon path={mdiGithub} />
+                            Login with GitHub
+                        </a>
+                    </li>
+                </ul>
+            </div>
         {/if}
 
         <ToggleMode class="btn-md" defaultMode="dark" />

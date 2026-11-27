@@ -1,5 +1,5 @@
 # Environnement de dev local : docker compose up
-# - app : vite dev avec hot reload sur http://localhost:5173 (le callback OAuth 42 attend ce port)
+# - app : vite dev avec hot reload sur http://localhost:5173 (les callbacks OAuth 42 et GitHub attendent ce port)
 # - db  : MySQL, joignable depuis l'hôte sur localhost:3307 (3306 est souvent déjà pris)
 
 services:

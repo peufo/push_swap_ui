@@ -33,7 +33,7 @@ export const GET = async (event) => {
         user = await prisma.user.create({
             data: {
                 email: user42.email,
-                url: user42.url,
+                url: `https://profile.intra.42.fr/users/${user42.login}`,
                 login: user42.login,
                 displayname: user42.displayname,
                 campus: user42.campus[0]?.name,

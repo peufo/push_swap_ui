@@ -48,13 +48,13 @@
         <p class="mb-4 text-xs">
             By
             <a
-                href="https://profile.intra.42.fr/users/{algo.author.login}"
+                href={algo.author.url}
                 class="link link-hover"
                 target="_blank"
             >
                 {algo.author.displayname}
             </a>
-            from {algo.author.campus}
+            {#if algo.author.campus}from {algo.author.campus}{/if}
         </p>
 
         <div
