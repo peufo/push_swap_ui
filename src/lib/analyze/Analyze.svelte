@@ -5,12 +5,26 @@
     import SequenceView from './SequenceView.svelte'
     import Parameters from './Parameters.svelte'
     import Control from './Control.svelte'
-    import type { Resolver } from '$lib/algo'
+    import { createStaticResolver, type Resolver } from '$lib/algo'
     import Regression from './Regression.svelte'
     import Evaluations from './Evaluations.svelte'
+    import PasteSequence from './PasteSequence.svelte'
     import { createValues } from './createValues'
 
     export let resolver: Resolver | undefined
+
+    let pastedText = ''
+    let resolverBeforePaste: Resolver | undefined
+
+    function handlePaste(moves: Sequence) {
+        if (!resolver?.isStatic) resolverBeforePaste = resolver
+        resolver = createStaticResolver(moves)
+    }
+
+    function handleClosePaste() {
+        pastedText = ''
+        if (resolver?.isStatic) resolver = resolverBeforePaste
+    }
 
     let initalValues = createValues(42)
     let values = [...initalValues]
@@ -42,6 +56,9 @@
         stack = { values: [...values], cursor: 0 }
     }
 
+    $: isStatic = !!resolver?.isStatic
+    $: if (isStatic) mode = 'manual'
+
     $: if (resolver) runResolver()
     async function runResolver() {
         if (!resolver) return
@@ -60,6 +77,7 @@
         <slot />
         <Parameters
             bind:mode
+            {isStatic}
             values={initalValues}
             onchange={handleChangeValues}
         />
@@ -69,10 +87,23 @@
     </aside>
     <main class="flex flex-col gap-4 grow min-w-0">
         {#if !resolver}
-            <div
-                class="grid place-content-center grow border border-dashed rounded-lg"
-            >
-                <span>No algorithme selected !</span>
+            <div class="relative grow flex flex-col">
+                <PasteSequence
+                    bind:text={pastedText}
+                    onPaste={handlePaste}
+                    class="grow"
+                    textareaClass="border border-dashed border-gray-200 rounded-lg bg-transparent resize-none p-4"
+                />
+                {#if !pastedText}
+                    <div
+                        class="absolute inset-0 grid place-content-center text-center pointer-events-none"
+                    >
+                        <span>
+                            Select or upload an algorithm,<br />
+                            or paste your push_swap output here
+                        </span>
+                    </div>
+                {/if}
             </div>
         {:else if mode === 'manual'}
             <SequenceView
@@ -80,6 +111,10 @@
                 stack={{ values: [...values], cursor: 0 }}
                 {algoIsRunning}
                 {algoTime}
+                {isStatic}
+                bind:pastedText
+                onPaste={handlePaste}
+                onClosePaste={handleClosePaste}
                 onRefreshAlgo={() => runResolver()}
                 bind:currentMove
             />

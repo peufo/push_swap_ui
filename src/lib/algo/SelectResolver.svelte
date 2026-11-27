@@ -10,9 +10,12 @@
     let {
         algo,
         onSelect,
+        isStatic = false,
     }: {
         algo?: Algorithm | null
         onSelect: (resolver: Resolver | undefined) => unknown
+        /** A pasted output is in use: none of these is the active one */
+        isStatic?: boolean
     } = $props()
 
     type SelectType = 'proposed' | 'listed'
@@ -56,7 +59,7 @@
     <div class="flex h-12 items-center gap-2">
         <button
             class="btn grow"
-            class:outline={selectedType === 'listed'}
+            class:outline={!isStatic && selectedType === 'listed'}
             onclick={() => select('listed')}
         >
             <span>{a.name}</span>
@@ -86,7 +89,7 @@
         />
 
         <NewResolver
-            isSelected={selectedType === 'proposed'}
+            isSelected={!isStatic && selectedType === 'proposed'}
             onResolverChange={(r) => {
                 resolverProposed = r
                 select('proposed')

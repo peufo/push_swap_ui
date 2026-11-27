@@ -36,6 +36,21 @@ export const moveShema = zod.enum(moveList)
 export type Sequence = Move[]
 export const sequenceShema = zod.array(moveShema)
 
+/** Parse a push_swap output. Returns the moves, or an error message. */
+export function parseSequence(input: string): Sequence | string {
+    const moves: Sequence = []
+    const lines = input.split('\n')
+    for (let i = 0; i < lines.length; i++) {
+        for (const token of lines[i].trim().split(/\s+/).filter(Boolean)) {
+            const res = moveShema.safeParse(token)
+            if (!res.success)
+                return `Unknown move "${token.slice(0, 20)}" on line ${i + 1}`
+            moves.push(res.data)
+        }
+    }
+    return moves
+}
+
 type MoveFunc<S = Stack> = (stack: S) => S
 
 const moves: Record<Move, MoveFunc> = {

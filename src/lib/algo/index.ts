@@ -6,7 +6,16 @@ export type AlgoResult = {
     error?: Error
 }
 
-export type Resolver = (values: number[]) => Promise<AlgoResult>
+export type Resolver = ((values: number[]) => Promise<AlgoResult>) & {
+    /** Always returns the same sequence, whatever the input values */
+    isStatic?: boolean
+}
+
+export function createStaticResolver(sequence: Move[]): Resolver {
+    const resolver: Resolver = async () => ({ sequence, time: 0 })
+    resolver.isStatic = true
+    return resolver
+}
 
 export function createResolver(
     resolve: (values: number[]) => Move[] | Promise<Move[]>

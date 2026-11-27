@@ -1,9 +1,16 @@
 <script lang="ts">
-    import { mdiArrowDown, mdiRefresh } from '@mdi/js'
+    import { tick } from 'svelte'
+    import {
+        mdiArrowDown,
+        mdiClose,
+        mdiContentPaste,
+        mdiRefresh,
+    } from '@mdi/js'
     import { Icon } from 'fuma/ui'
-    import { type Move, type Stack } from '$lib/move'
+    import { type Move, type Sequence, type Stack } from '$lib/move'
     import { getOptimizationPotential } from '$lib/algo/optimize'
     import SequenceTest from './SequenceTest.svelte'
+    import PasteSequence from './PasteSequence.svelte'
 
     let {
         sequence,
@@ -11,6 +18,10 @@
         stack,
         algoIsRunning,
         algoTime,
+        isStatic = false,
+        pastedText = $bindable(''),
+        onPaste,
+        onClosePaste,
         onRefreshAlgo,
     }: {
         sequence: Move[]
@@ -18,8 +29,27 @@
         stack: Stack
         algoIsRunning: boolean
         algoTime: number
+        isStatic?: boolean
+        pastedText?: string
+        onPaste(sequence: Sequence): void
+        onClosePaste(): void
         onRefreshAlgo(): void
     } = $props()
+
+    let showPaste = $state(false)
+    const isPasteOpen = $derived(isStatic || showPaste)
+    let pasteTextarea = $state<HTMLTextAreaElement>()
+
+    async function openPaste() {
+        showPaste = true
+        await tick()
+        pasteTextarea?.focus()
+    }
+
+    function closePaste() {
+        showPaste = false
+        onClosePaste()
+    }
 
     let cursorElement = $state<HTMLDivElement>()
     const optimizationPotiential = $derived(getOptimizationPotential(sequence))
@@ -51,8 +81,12 @@
                     Execution...
                 {:else}
                     <b>{currentMove} / {sequence.length}</b>
-                    moves founds in
-                    <b>{Math.round(algoTime)}</b> ms
+                    {#if isStatic}
+                        moves pasted
+                    {:else}
+                        moves founds in
+                        <b>{Math.round(algoTime)}</b> ms
+                    {/if}
                     <SequenceTest {sequence} {stack} />
                 {/if}
             </span>
@@ -66,15 +100,47 @@
                 </span>
             {/if}
 
-            <button
-                disabled={algoIsRunning}
-                class="btn btn-square btn-sm ml-auto"
-                title="run algo"
-                onclick={onRefreshAlgo}
-            >
-                <Icon path={mdiRefresh} />
-            </button>
+            <div class="flex gap-2 ml-auto">
+                {#if isPasteOpen}
+                    <button
+                        class="btn btn-square btn-sm"
+                        title="Close pasted output"
+                        onclick={closePaste}
+                    >
+                        <Icon path={mdiClose} />
+                    </button>
+                {:else}
+                    <button
+                        class="btn btn-square btn-sm"
+                        title="Paste push_swap output"
+                        onclick={openPaste}
+                    >
+                        <Icon path={mdiContentPaste} />
+                    </button>
+                {/if}
+                {#if !isStatic}
+                    <button
+                        disabled={algoIsRunning}
+                        class="btn btn-square btn-sm"
+                        title="run algo"
+                        onclick={onRefreshAlgo}
+                    >
+                        <Icon path={mdiRefresh} />
+                    </button>
+                {/if}
+            </div>
         </div>
+
+        {#if isPasteOpen}
+            <PasteSequence
+                bind:text={pastedText}
+                bind:textarea={pasteTextarea}
+                {onPaste}
+                class="pb-2"
+                textareaClass="textarea-bordered h-24"
+                placeholder={'Paste your push_swap output here\npb\nra\n...'}
+            />
+        {/if}
 
         {#if algoIsRunning}
             <div class="skeleton rounded-lg h-20"></div>

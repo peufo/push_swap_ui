@@ -13,6 +13,10 @@
     })
 </script>
 
-<Analyze {resolver}>
-    <SelectResolver onSelect={(r) => (resolver = r)} algo={data.algo} />
+<Analyze bind:resolver>
+    <SelectResolver
+        onSelect={(r) => (resolver = r)}
+        algo={data.algo}
+        isStatic={!!resolver?.isStatic}
+    />
 </Analyze>
