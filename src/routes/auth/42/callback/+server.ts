@@ -1,4 +1,4 @@
-import { OAuth2Tokens } from 'arctic'
+import { redirect } from '@sveltejs/kit'
 import {
     api42,
     createSession,
@@ -16,18 +16,22 @@ export const GET = async (event) => {
     const state = url.searchParams.get('state')
     const storedState = cookies.get('42_oauth_state') ?? null
 
+    // L'utilisateur a refusé l'autorisation sur l'intra
+    if (url.searchParams.get('error') === 'access_denied') redirect(302, '/')
+    // Autre erreur renvoyée par 42 (ex : secret de l'app expiré)
+    if (url.searchParams.has('error')) redirect(302, '/auth/42/error')
+
     if (code === null || storedState === null || state !== storedState)
         return new Response(null, { status: 400 })
 
-    if (state !== storedState) return new Response(null, { status: 400 })
-
-    let tokens: OAuth2Tokens
+    let user42: Awaited<ReturnType<typeof api42.me>>
     try {
-        tokens = await fortyTwoAuth.validateAuthorizationCode(code)
+        const tokens = await fortyTwoAuth.validateAuthorizationCode(code)
+        user42 = await api42.me(tokens)
     } catch (e) {
-        return new Response(null, { status: 400 })
+        console.error('42 OAuth failed', e)
+        redirect(302, '/auth/42/error')
     }
-    const user42 = await api42.me(tokens)
     let user = await prisma.user.findUnique({ where: { email: user42.email } })
     if (!user) {
         user = await prisma.user.create({
