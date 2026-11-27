@@ -6,7 +6,8 @@ services:
   app:
     image: node:22
     working_dir: /app
-    command: sh -c "pnpm install --frozen-lockfile && pnpm prisma migrate deploy && pnpm dev"
+    # vite directement : `pnpm dev` lancerait predev, qui appelle docker compose (absent du conteneur)
+    command: sh -c "pnpm install --frozen-lockfile && pnpm prisma migrate deploy && pnpm exec vite dev --host"
     env_file: .env
     environment:
       DATABASE_URL: mysql://root:root@db:3306/push_swap

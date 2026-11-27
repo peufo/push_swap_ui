@@ -5,6 +5,7 @@
     "scripts": {
         "prestart": "prisma migrate deploy",
         "start": "node ./build/index.js",
+        "predev": "docker compose up -d --wait db && prisma migrate deploy",
         "dev": "vite dev --host",
         "build": "vite build",
         "preview": "vite preview",
