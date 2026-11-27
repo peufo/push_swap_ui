@@ -11,7 +11,6 @@
 
     let description = $state('')
     let resolver = $state<Resolver | null>(null)
-    let fileHandle = $state<FileSystemFileHandle | null>(null)
     let fileList = $state<FileList | null>(null)
     let evaluations = $state<Evaluations | undefined>()
 
@@ -26,13 +25,11 @@
         await tick()
         if (evaluations) evaluations.refresh()
     }
-    async function onFileHandleChange(handle: FileSystemFileHandle | null) {
-        fileHandle = handle
-        if (!fileHandle) {
+    function onFileChange(file: File | null) {
+        if (!file) {
             fileList = null
             return
         }
-        const file = await fileHandle.getFile()
         const dataTransfer = new DataTransfer()
         dataTransfer.items.add(file)
         fileList = dataTransfer.files
@@ -59,8 +56,8 @@
 <div class="max-w-lg mx-auto my-10">
     <h1 class="text-2xl pb-6">New algorithm</h1>
 
-    <NewResolver {onResolverChange} {onFileHandleChange} class="my-4" />
-    {#if resolver && fileHandle}
+    <NewResolver {onResolverChange} {onFileChange} class="my-4" />
+    {#if resolver && fileList}
         <div class="py-2">
             <Evaluations
                 bind:this={evaluations}

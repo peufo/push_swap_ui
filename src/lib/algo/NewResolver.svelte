@@ -10,13 +10,13 @@
 
     let {
         onResolverChange,
-        onFileHandleChange = () => {},
+        onFileChange = () => {},
         isSelected = true,
         class: klass,
         onclick,
     }: {
         onResolverChange: (r: Resolver) => unknown
-        onFileHandleChange?: (f: FileSystemFileHandle | null) => unknown
+        onFileChange?: (f: File | null) => unknown
         isSelected?: boolean
         class?: string
         onclick?: () => unknown
@@ -26,9 +26,17 @@
         window.Buffer = window.Buffer || Buffer
     })
 
-    let fileHandle = $state<FileSystemFileHandle | null>(null)
+    // Chrome : on garde le handle pour relire le fichier à chaque exécution.
+    // Firefox/Safari n'ont pas showOpenFilePicker : repli sur un <input type="file">.
+    let fileHandle: FileSystemFileHandle | null = null
+    let file = $state<File | null>(null)
+    let input = $state<HTMLInputElement>()
 
     async function selectProgram() {
+        if (!('showOpenFilePicker' in window)) {
+            input?.click()
+            return
+        }
         try {
             ;[fileHandle] = await window.showOpenFilePicker({
                 types: [
@@ -44,30 +52,50 @@
             toast.warning('Selection canceled')
             return
         }
-        onFileHandleChange(fileHandle)
-        //const resolver = await compileProgram()
+        setFile(await fileHandle.getFile())
+    }
+
+    function onInputChange() {
+        const selected = input?.files?.[0]
+        if (input) input.value = ''
+        if (!selected) return
+        fileHandle = null
+        setFile(selected)
+    }
+
+    function setFile(f: File) {
+        file = f
+        onFileChange(f)
         onResolverChange((values) => compileProgram().then((p) => p(values)))
     }
 
     async function compileProgram(): Promise<Resolver> {
-        if (!fileHandle)
+        const current = fileHandle ? await fileHandle.getFile() : file
+        if (!current)
             return () =>
                 new Promise((resolve) =>
                     resolve({
                         time: 0,
                         sequence: [] as Move[],
-                        error: new Error('No fileHandle'),
+                        error: new Error('No file selected'),
                     })
                 )
-        const file = await fileHandle.getFile()
-        const buffer = await file.arrayBuffer()
+        const buffer = await current.arrayBuffer()
         return compileWasm(buffer)
     }
 </script>
 
+<input
+    bind:this={input}
+    type="file"
+    accept=".wasm,application/wasm"
+    class="hidden"
+    onchange={onInputChange}
+/>
+
 <div class="flex gap-2 items-center {klass}">
-    {#if fileHandle}
-        {@const name = fileHandle.name}
+    {#if file}
+        {@const name = file.name}
         <button
             class="btn grow outline-primary"
             class:outline={isSelected}
@@ -79,7 +107,7 @@
         </button>
     {/if}
 
-    {#if !fileHandle}
+    {#if !file}
         <button class="btn grow btn-primary" onclick={selectProgram}>
             Upload a wasm file
         </button>
