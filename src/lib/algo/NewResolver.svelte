@@ -81,7 +81,7 @@
 
     {#if !fileHandle}
         <button class="btn grow btn-primary" onclick={selectProgram}>
-            Select wasm
+            Upload a wasm file
         </button>
         <a href="/help" class="btn btn-circle">
             <Icon path={mdiHelp} title="How to make a .wasm file" />
